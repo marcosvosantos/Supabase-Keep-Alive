@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+data/
+certs/
+*.pfx
+*.p12
+*.pem
+!test/fixtures/*.pem

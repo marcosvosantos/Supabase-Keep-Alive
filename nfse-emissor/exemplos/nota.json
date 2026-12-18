@@ -1,0 +1,25 @@
+{
+  "tomador": {
+    "cnpj": "11222333000181",
+    "nome": "Cliente Exemplo S.A.",
+    "email": "financeiro@cliente.com.br",
+    "endereco": {
+      "codMunicipio": "3550308",
+      "cep": "01310-100",
+      "logradouro": "Av. Paulista",
+      "numero": "1000",
+      "bairro": "Bela Vista"
+    }
+  },
+  "servico": {
+    "codTributacaoNacional": "010101",
+    "descricao": "Desenvolvimento de software sob encomenda - competência 12/2026",
+    "codMunicipioPrestacao": "3550308"
+  },
+  "valorServico": 1500.0,
+  "tributacao": {
+    "tribIssqn": "1",
+    "tipoRetencaoIssqn": "1",
+    "percentualSimples": 6.0
+  }
+}
