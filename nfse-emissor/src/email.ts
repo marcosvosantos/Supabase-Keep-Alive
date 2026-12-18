@@ -1,5 +1,4 @@
 import nodemailer, { type Transporter } from 'nodemailer';
-import type { Config } from './config.js';
 import type { ResumoNfse } from './nfse.js';
 
 export interface Envio {
@@ -10,13 +9,20 @@ export interface Envio {
   nomeEmpresa: string;
 }
 
-export function criarTransporte(c: Config): Transporter | null {
-  if (!c.SMTP_HOST || !c.SMTP_FROM) return null;
+export interface ConfigSmtp {
+  host: string;
+  port: number;
+  secure: boolean;
+  user?: string | null;
+  pass?: string | null;
+}
+
+export function criarTransporte(c: ConfigSmtp): Transporter {
   return nodemailer.createTransport({
-    host: c.SMTP_HOST,
-    port: c.SMTP_PORT,
-    secure: c.SMTP_SECURE,
-    auth: c.SMTP_USER ? { user: c.SMTP_USER, pass: c.SMTP_PASS } : undefined,
+    host: c.host,
+    port: c.port,
+    secure: c.secure,
+    auth: c.user ? { user: c.user, pass: c.pass ?? '' } : undefined,
   });
 }
 
@@ -52,7 +58,7 @@ ${homolog ? '<p style="color:#c00"><b>Documento emitido em ambiente de homologa√
   };
 }
 
-export async function enviarNota(t: Transporter, c: Config, e: Envio): Promise<string> {
-  const info = await t.sendMail(montarMensagem(e, c.SMTP_FROM!, c.SMTP_BCC));
+export async function enviarNota(t: Transporter, from: string, bcc: string | undefined, e: Envio): Promise<string> {
+  const info = await t.sendMail(montarMensagem(e, from, bcc));
   return info.messageId;
 }

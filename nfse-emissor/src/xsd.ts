@@ -1,30 +1,36 @@
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync, existsSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { validateXML, type XMLFileInfo } from 'xmllint-wasm';
+
+/** Pasta schemas/ na raiz do projeto (funciona tanto em src/ via tsx quanto em dist/). */
+const RAIZ_SCHEMAS = resolve(dirname(fileURLToPath(import.meta.url)), '..', 'schemas');
+const cache = new Map<string, XMLFileInfo[]>();
+
+function arquivosSchema(versao: string): XMLFileInfo[] {
+  let fs = cache.get(versao);
+  if (!fs) {
+    const dir = join(RAIZ_SCHEMAS, versao);
+    if (!existsSync(dir)) throw new Error(`Schemas da versão ${versao} não encontrados em ${dir}`);
+    fs = readdirSync(dir).filter((f) => f.endsWith('.xsd')).map((f) => ({ fileName: f, contents: readFileSync(join(dir, f), 'utf8') }));
+    cache.set(versao, fs);
+  }
+  return fs;
+}
 
 /**
- * Valida o XML contra o XSD oficial usando xmllint (libxml2-utils).
+ * Valida o XML contra o XSD oficial com libxml2 compilado em WebAssembly (sem dependência do sistema).
  * Retorna a lista de erros (vazia = válido).
  */
-export function validarXsd(xml: string, versao: string, raiz: 'DPS' | 'pedRegEvento'): string[] {
-  const arquivoXsd = raiz === 'DPS' ? `DPS_v${versao}.xsd` : `pedRegEvento_v${versao}.xsd`;
-  const xsd = resolve('schemas', versao, arquivoXsd);
-  if (!existsSync(xsd)) throw new Error(`Schema não encontrado: ${xsd}`);
-  const dir = mkdtempSync(join(tmpdir(), 'nfse-xsd-'));
-  const arq = join(dir, 'doc.xml');
-  try {
-    writeFileSync(arq, xml, 'utf8');
-    execFileSync('xmllint', ['--noout', '--schema', xsd, arq], { stdio: 'pipe' });
-    return [];
-  } catch (e: unknown) {
-    const err = e as { stderr?: Buffer; code?: string };
-    if (err.code === 'ENOENT') throw new Error('xmllint não instalado (apt install libxml2-utils)');
-    return (err.stderr?.toString() ?? String(e))
-      .split('\n')
-      .filter((l) => l && !l.endsWith('fails to validate'))
-      .map((l) => l.replace(arq + ':', 'linha '));
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
+export async function validarXsd(xml: string, versao: string, raiz: 'DPS' | 'pedRegEvento'): Promise<string[]> {
+  const todos = arquivosSchema(versao);
+  const principal = raiz === 'DPS' ? `DPS_v${versao}.xsd` : `pedRegEvento_v${versao}.xsd`;
+  const schema = todos.find((f) => f.fileName === principal);
+  if (!schema) throw new Error(`Schema ${principal} não encontrado`);
+  const r = await validateXML({
+    xml: [{ fileName: 'documento.xml', contents: xml }],
+    schema: [schema],
+    preload: todos.filter((f) => f !== schema),
+  });
+  return r.valid ? [] : r.errors.map((e) => e.message);
 }

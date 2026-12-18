@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Emissor NFS-e</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="login" class="login" hidden>
+  <form class="cartao login-form" id="form-login">
+    <h1>Emissor NFS-e</h1>
+    <p id="login-msg" class="muted"></p>
+    <label>Senha <input type="password" name="senha" required autocomplete="current-password" autofocus></label>
+    <label id="login-confirma" hidden>Confirmar senha <input type="password" name="confirma" autocomplete="new-password"></label>
+    <button class="primario">Entrar</button>
+    <p class="erro" id="login-erro"></p>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="topo">
+    <div class="marca">NFS-e <span>emissor</span></div>
+    <nav>
+      <a href="#/notas">Notas</a>
+      <a href="#/emitir" class="destaque">Emitir nota</a>
+      <a href="#/clientes">Clientes</a>
+      <a href="#/servicos">Serviços</a>
+      <a href="#/empresa">Empresa</a>
+    </nav>
+    <div class="topo-dir">
+      <select id="sel-empresa" title="Empresa"></select>
+      <span id="badge-amb" class="badge"></span>
+      <button class="link" id="btn-sair">Sair</button>
+    </div>
+  </header>
+  <div id="aviso" class="aviso" hidden></div>
+  <main id="conteudo"></main>
+</div>
+
+<dialog id="dlg"><form method="dialog" id="dlg-form"></form></dialog>
+<div id="toast" class="toast" hidden></div>
+<script src="/app.js" type="module"></script>
+</body>
+</html>

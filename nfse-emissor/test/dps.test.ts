@@ -54,25 +54,25 @@ describe('DPS', () => {
     expect(id).toHaveLength(45);
   });
 
-  it('gera XML compacto, sem prefixo e válido no XSD oficial após assinatura', () => {
+  it('gera XML compacto, sem prefixo e válido no XSD oficial após assinatura', async () => {
     const { xml } = montarDps(dadosExemplo());
     expect(xml).not.toMatch(/>\s+</);
     expect(xml).not.toContain('xNome>Empresa'); // prestador não leva nome quando tpEmit=1
     const assinado = assinarXml(xml, 'infDPS', cert);
-    expect(validarXsd(assinado, '1.02', 'DPS')).toEqual([]);
+    expect(await validarXsd(assinado, '1.02', 'DPS')).toEqual([]);
     expect(verificarAssinatura(assinado, cert.certificadoPem)).toBe(true);
     expect(assinado).toContain('rsa-sha1');
     expect(assinado).toContain('REC-xml-c14n-20010315');
   });
 
-  it('aceita grupo IBS/CBS válido no XSD', () => {
+  it('aceita grupo IBS/CBS válido no XSD', async () => {
     const { xml } = montarDps(
       dadosExemplo({
         servico: { ...dadosExemplo().servico, codNbs: '115022000' },
         ibsCbs: { indFinal: '0', cIndOp: '030102', cst: '000', cClassTrib: '000001' },
       }),
     );
-    expect(validarXsd(assinarXml(xml, 'infDPS', cert), '1.02', 'DPS')).toEqual([]);
+    expect(await validarXsd(assinarXml(xml, 'infDPS', cert), '1.02', 'DPS')).toEqual([]);
   });
 
   it('detecta adulteração após assinar', () => {
@@ -88,5 +88,14 @@ describe('DPS', () => {
   it('gzip+base64 ida e volta', () => {
     const { xml } = montarDps(dadosExemplo());
     expect(ungzipB64(gzipB64(xml))).toBe(xml);
+  });
+});
+
+describe('XSD', () => {
+  it('aponta o erro quando a DPS foge do leiaute', async () => {
+    const { xml } = montarDps(dadosExemplo());
+    const ruim = assinarXml(xml.replace('<tpEmit>1</tpEmit>', '<tpEmit>7</tpEmit>'), 'infDPS', cert);
+    const erros = await validarXsd(ruim, '1.02', 'DPS');
+    expect(erros.join(' ')).toMatch(/tpEmit/);
   });
 });
